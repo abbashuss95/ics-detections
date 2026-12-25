@@ -77,7 +77,7 @@ positives:
 
 ![One card of the report](images/report-detail.png)
 
-You can also open `output/results.md` in any text editor.
+You can also open `output/results.md` in any text editor. To share the report, use **Print** → **Save as PDF** in your browser: it is laid out for A4 and Letter paper.
 
 ## Step 5: check your own capture
 

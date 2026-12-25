@@ -16,6 +16,13 @@ SIDS = {int(m.group(1)): ln for ln in RULE_LINES for m in [re.search(r"\bsid:(\d
 
 
 class Catalog(unittest.TestCase):
+    def test_report_has_print_margins(self):
+        run_py = (ROOT / "run.py").read_text()
+        self.assertRegex(run_py, r"@page\{size:A4;margin:1\dmm")
+        self.assertIn("break-inside:avoid", run_py)
+        for page in ("docs/report.html", "docs/examples/your-capture/report.html"):
+            self.assertIn("@page{size:A4;margin:", (ROOT / page).read_text(), page)
+
     def test_ids_are_unique_and_ordered(self):
         ids = [d["id"] for d in CAT["detections"]]
         self.assertEqual(ids, [f"ICSD-{i:03d}" for i in range(1, len(ids) + 1)])

@@ -10,6 +10,8 @@
   byte-by-byte picture of an S7 PLC STOP request.
 - `docs/example-alerts.md`: one real Suricata and Zeek alert per detection.
 - ATT&CK Navigator layer for the coverage, CONTRIBUTING guide, issue templates, GitHub Codespaces setup.
+- The report fits phone screens and prints cleanly on A4 and Letter (margins kept, cards not split across pages);
+  `scripts/check_print.py` checks the printouts in CI.
 
 ## 0.1.0 (2026-12-25)
 

@@ -12,8 +12,8 @@ Engines: Suricata 7.0.17 RELEASE (Docker), Zeek 7.0.9 (Docker)
 
 **`my-plant.pcap`**
 
-- Suricata: **ICSD-010** 10.0.50.23 → 192.168.10.11 (ICSD-010 Industrial protocol traffic from outside ICS_CLIENTS)
 - Suricata: **ICSD-007** 192.168.20.99 → 192.168.10.10 (ICSD-007 S7comm PLC stop)
+- Suricata: **ICSD-010** 10.0.50.23 → 192.168.10.11 (ICSD-010 Industrial protocol traffic from outside ICS_CLIENTS)
 - Zeek: **ICSD-007** 192.168.20.99 → 192.168.10.10 (ICSD-007 S7comm PLC stop)
 - Zeek: **ICSD-010** 10.0.50.23 → 192.168.10.11 (ICSD-010 Industrial protocol traffic (502/tcp) from outside ics_clients)
 

@@ -68,6 +68,10 @@ jobs:
           grep -q "Suricata ICSD-007" own.txt
           grep -q "Zeek     ICSD-007" own.txt
           test -s own-capture/report.html
+      - name: Printed reports keep their margins (A4 and Letter)
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          python3 scripts/check_print.py
       - uses: actions/upload-artifact@v4
         with:
           name: report-docker

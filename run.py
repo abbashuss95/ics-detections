@@ -306,6 +306,11 @@ font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
 td,th{padding:6px 5px}table{font-size:13px}.ar{font-size:14px}
 .overview td,.overview th{padding:5px 3px}.overview .tag{padding:1px 4px;font-size:11px}.overview td{font-size:12px}}
 footer{color:#6b7280;font-size:13px;padding:10px 20px 30px;max-width:1100px;margin:0 auto}
+@page{size:A4;margin:16mm 14mm}
+@media print{body{background:#fff}header,.tag,.overview th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+header{padding:14px 18px;border-radius:8px}main{max-width:none;padding:12px 0}footer{padding:8px 0}
+.card{box-shadow:none;border:1px solid #d5dae1;break-inside:avoid;page-break-inside:avoid}
+.scroll{overflow:visible}tr{break-inside:avoid;page-break-inside:avoid}h2.section{break-after:avoid}}
 """
 
 
