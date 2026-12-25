@@ -292,12 +292,19 @@ padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,.08);min-width:150px}.box b{fo
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px solid #e3e6ea;padding:7px 8px;
 text-align:left;vertical-align:top}th{color:#4a5568;font-weight:600}.card th{width:130px}
 .overview th{background:#eef2f7;border-top:0}.overview td code{font-size:13px;white-space:nowrap}
-.tag{display:inline-block;background:#eef2f7;border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0;font-size:12px}
+.tag{display:inline-block;background:#eef2f7;border-radius:6px;padding:1px 7px;margin:1px 3px 1px 0;font-size:12px;
+white-space:nowrap}.tag.long{white-space:normal}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tag.hit{background:#fde7e4;color:#8c1d18;font-weight:600}
 .ar{direction:rtl;text-align:right;color:#4a5568;font-size:15px;margin-top:4px;
 font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
 .none{color:#6b7280}code{background:#eef2f7;border-radius:4px;padding:1px 5px}
-.alert{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#1d2330}
+.alert{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#1d2330;overflow-wrap:anywhere}
+.card h2 code{overflow-wrap:anywhere}
+@media (max-width:700px){header{padding:18px 16px}header h1{font-size:20px}main{padding:16px 10px}
+.box{min-width:0;flex:1;padding:10px 12px}.box b{font-size:22px}.card{padding:12px}
+.card th{width:auto;min-width:70px}.overview td code{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+td,th{padding:6px 5px}table{font-size:13px}.ar{font-size:14px}
+.overview td,.overview th{padding:5px 3px}.overview .tag{padding:1px 4px;font-size:11px}.overview td{font-size:12px}}
 footer{color:#6b7280;font-size:13px;padding:10px 20px 30px;max-width:1100px;margin:0 auto}
 """
 
@@ -318,8 +325,8 @@ def write_html(path: Path, cat: dict, results: list[dict], engines: list[str], v
         attack = ", ".join(f'{a["id"]} {a["name"]}' for a in d["attack"])
         return (f'<tr><th>{e(did)}</th><td><b>{e(d["title"])}</b><br>{e(d["why"])}'
                 f'<div class="ar">{e(d["why_ar"])}</div>'
-                f'<div style="margin-top:6px"><span class="tag">ATT&amp;CK for ICS: {e(attack)}</span>'
-                f'<span class="tag">OTCC: {e(", ".join(d["otcc"]))}</span></div>'
+                f'<div style="margin-top:6px"><span class="tag long">ATT&amp;CK for ICS: {e(attack)}</span>'
+                f'<span class="tag long">OTCC: {e(", ".join(d["otcc"]))}</span></div>'
                 f'<div class="desc" style="margin:6px 0 0">False positives: '
                 f'{e(d["false_positives"])}</div></td></tr>')
 
@@ -341,7 +348,7 @@ def write_html(path: Path, cat: dict, results: list[dict], engines: list[str], v
 
     # Overview table
     cols = "".join(f"<th>{e(x)}</th>" for x in engines)
-    parts.append(f'<div class="card"><table class="overview"><tr><th>{"Sample" if test_mode else "Capture"}</th>'
+    parts.append(f'<div class="card scroll"><table class="overview"><tr><th>{"Sample" if test_mode else "Capture"}</th>'
                  + ("<th>Expected</th>" if test_mode else "") + cols + ("<th>Result</th>" if test_mode else "") + "</tr>")
     for r in results:
         row = f'<tr><td><code>{e(r["sample"])}</code></td>'
