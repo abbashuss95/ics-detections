@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Catalog, samples and docs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Catalog consistency
+        run: python3 -m unittest discover -s tests -v
+      - name: Sample captures are reproducible
+        run: |
+          python3 scripts/make_samples.py
+          git diff --exit-code -- samples
+      - name: Coverage page is up to date
+        run: |
+          python3 scripts/build_coverage.py
+          git diff --exit-code -- docs/coverage.md
+
+  engines:
+    name: Rules on the samples (installed Suricata, Zeek in Docker)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Suricata
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y suricata
+          suricata -V
+      - name: Suricata accepts the rules
+        run: >
+          suricata -T -S rules/suricata/ics-detections.rules -l /tmp
+          --set app-layer.protocols.modbus.enabled=yes --set app-layer.protocols.dnp3.enabled=yes
+          --set vars.address-groups.OT_DEVICES=[192.168.10.0/24]
+          --set vars.address-groups.ICS_CLIENTS=[192.168.20.0/24]
+          --set vars.address-groups.MODBUS_WRITERS=[192.168.20.11]
+          --set vars.address-groups.DNP3_MASTERS=[192.168.20.11]
+          --set vars.address-groups.ENG_STATIONS=[192.168.20.50]
+      - name: Every sample triggers exactly what it should
+        run: python3 run.py --strict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-installed
+          path: output/
+
+  docker:
+    name: Beginner path (both engines from Docker)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every sample triggers exactly what it should
+        run: python3 run.py --docker --strict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-docker
+          path: output/

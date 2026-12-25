@@ -1,0 +1,8 @@
+{
+  "_about": "Your plant's addresses. The test runner passes these to Suricata (as address groups) and to Zeek (as redefs). Edit them for your own site. The values below describe the fictional demo plant used by the sample captures.",
+  "OT_DEVICES": ["192.168.10.0/24"],
+  "ICS_CLIENTS": ["192.168.20.0/24"],
+  "MODBUS_WRITERS": ["192.168.20.11", "192.168.20.12", "192.168.20.50"],
+  "DNP3_MASTERS": ["192.168.20.11", "192.168.20.12"],
+  "ENG_STATIONS": ["192.168.20.50"]
+}

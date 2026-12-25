@@ -1,0 +1,167 @@
+{
+  "_about": "One entry per detection. The test runner, the coverage table and the HTML report are all built from this file. 'samples' lists the captures that MUST trigger the detection; every other capture must NOT trigger it.",
+  "attack_version": "ATT&CK for ICS v20 (checked December 2026)",
+  "detections": [
+    {
+      "id": "ICSD-001",
+      "title": "Modbus write from a host that is not allowed to write",
+      "protocol": "Modbus/TCP",
+      "why": "Writing a register or coil changes the process: a setpoint, a valve, a pump. Only the HMIs and the engineering workstation should ever do it.",
+      "why_ar": "الكتابة على Modbus تغيّر العملية نفسها، مثل قيمة ضبط أو صمام أو مضخة، والمفروض ما يكتب إلا الـ HMI ومحطة الهندسة.",
+      "how": "Alerts on Modbus function codes that write (5, 6, 15, 16, 22, 23) when the sender is not in MODBUS_WRITERS.",
+      "false_positives": "A new HMI, a historian that also writes, or a vendor laptop during commissioning. Add real writers to MODBUS_WRITERS instead of turning the rule off.",
+      "attack": [
+        {"id": "T0836", "name": "Modify Parameter"},
+        {"id": "T1692.001", "name": "Unauthorized Message: Command Message"}
+      ],
+      "otcc": ["2-11-1-7", "2-3-1-12"],
+      "suricata_sids": [9100011],
+      "zeek_notice": "ICSDetections::Modbus_Unauthorized_Write",
+      "samples": ["01-modbus-write-from-unknown-host.pcap"]
+    },
+    {
+      "id": "ICSD-002",
+      "title": "Modbus 'force listen only mode' (device stops answering)",
+      "protocol": "Modbus/TCP",
+      "why": "This diagnostic command tells a device to stop replying. Operators lose sight of it until someone restarts it, which is a simple denial of service.",
+      "why_ar": "هذا الأمر يخلي الجهاز يسكت وما يرد، فيختفي عن المشغلين لين أحد يعيد تشغيله، وهذا حرمان من الخدمة بأمر واحد.",
+      "how": "Alerts on function code 8 (Diagnostics) with sub-function 4 (Force Listen Only Mode), from any host.",
+      "false_positives": "Almost none. Some maintenance tools use diagnostics, but sub-function 4 is rare in normal work.",
+      "attack": [
+        {"id": "T0814", "name": "Denial of Service"}
+      ],
+      "otcc": ["2-11-1-7"],
+      "suricata_sids": [9100021],
+      "zeek_notice": "ICSDetections::Modbus_Listen_Only_Mode",
+      "samples": ["02-modbus-force-listen-only.pcap"]
+    },
+    {
+      "id": "ICSD-003",
+      "title": "Modbus device identification read from a non-engineering host",
+      "protocol": "Modbus/TCP",
+      "why": "Reading vendor, model and firmware is how an attacker learns which device to target. Normally only the engineering workstation asks.",
+      "why_ar": "قراءة اسم المصنّع والموديل والـ firmware هي أول خطوة يعرف فيها المهاجم وش يستهدف، والعادة إن محطة الهندسة بس اللي تسأل.",
+      "how": "Alerts on function code 43 (Encapsulated Interface Transport), used for Read Device Identification, when the sender is not in ENG_STATIONS.",
+      "false_positives": "Asset inventory tools that query devices actively. Add them to ENG_STATIONS, or schedule them and expect the alert.",
+      "attack": [
+        {"id": "T0888", "name": "Remote System Information Discovery"}
+      ],
+      "otcc": ["2-11-1-7"],
+      "suricata_sids": [9100031],
+      "zeek_notice": "ICSDetections::Modbus_Device_ID_Read",
+      "samples": ["03-modbus-device-id-scan.pcap"]
+    },
+    {
+      "id": "ICSD-004",
+      "title": "DNP3 restart command (cold or warm restart)",
+      "protocol": "DNP3",
+      "why": "A restart takes an outstation (RTU) offline for a while. It was part of real grid attacks, and it should only happen in planned work.",
+      "why_ar": "إعادة التشغيل تطفي الـ RTU فترة، واستُخدمت في هجمات حقيقية على شبكات الكهرباء، والمفروض ما تصير إلا في شغل مخطط له.",
+      "how": "Alerts on DNP3 application function code 13 (Cold Restart) or 14 (Warm Restart), from any host, including the real master.",
+      "false_positives": "Planned maintenance. Compare the alert time with your change tickets.",
+      "attack": [
+        {"id": "T0816", "name": "Device Restart/Shutdown"}
+      ],
+      "otcc": ["2-11-1-7"],
+      "suricata_sids": [9100041, 9100042],
+      "zeek_notice": "ICSDetections::DNP3_Restart",
+      "samples": ["04-dnp3-cold-restart.pcap"]
+    },
+    {
+      "id": "ICSD-005",
+      "title": "DNP3 control command from a host that is not a DNP3 master",
+      "protocol": "DNP3",
+      "why": "Operate commands open breakers and start pumps. Only the SCADA master should send them.",
+      "why_ar": "أوامر الـ Operate تفتح القواطع وتشغّل المضخات، وما المفروض يرسلها إلا الـ SCADA master.",
+      "how": "Alerts on DNP3 function codes 3 to 6 (Select, Operate, Direct Operate, Direct Operate No Ack) when the sender is not in DNP3_MASTERS.",
+      "false_positives": "A backup master or a new SCADA server that is not in DNP3_MASTERS yet.",
+      "attack": [
+        {"id": "T1692.001", "name": "Unauthorized Message: Command Message"}
+      ],
+      "otcc": ["2-11-1-7", "2-3-1-12"],
+      "suricata_sids": [9100051, 9100052, 9100053, 9100054],
+      "zeek_notice": "ICSDetections::DNP3_Unauthorized_Operate",
+      "samples": ["05-dnp3-operate-from-unknown-host.pcap"]
+    },
+    {
+      "id": "ICSD-006",
+      "title": "DNP3 'disable unsolicited responses'",
+      "protocol": "DNP3",
+      "why": "Outstations report alarms on their own (unsolicited). Turning that off hides events from operators while something else happens.",
+      "why_ar": "الـ RTU يبلّغ عن الإنذارات بنفسه، ولو أحد طفى هالخاصية تختفي الأحداث عن المشغلين وهو يسوي شي ثاني.",
+      "how": "Alerts on DNP3 function code 21 (Disable Unsolicited Responses) when the sender is not in DNP3_MASTERS.",
+      "false_positives": "The real master sends this at start-up, which is why it is allowed. A new master will trigger it until you add it.",
+      "attack": [
+        {"id": "T1691.002", "name": "Block Operational Technology Message: Reporting Message"}
+      ],
+      "otcc": ["2-11-1-7"],
+      "suricata_sids": [9100061],
+      "zeek_notice": "ICSDetections::DNP3_Unsolicited_Disabled",
+      "samples": ["06-dnp3-disable-unsolicited.pcap"]
+    },
+    {
+      "id": "ICSD-007",
+      "title": "Siemens S7 PLC STOP command",
+      "protocol": "S7comm",
+      "why": "STOP halts the PLC program, so the process it controls stops or runs without control. Stuxnet-style attacks and many incidents start here.",
+      "why_ar": "أمر STOP يوقف برنامج الـ PLC، فالعملية توقف أو تمشي بدون تحكم، وهذي من أخطر الأوامر في أي مصنع.",
+      "how": "Alerts on S7comm job requests with function 0x29 (PLC Stop), from any host.",
+      "false_positives": "Engineers stop PLCs during maintenance. Every alert should match a change ticket.",
+      "attack": [
+        {"id": "T0858", "name": "Change Operating Mode"}
+      ],
+      "otcc": ["2-11-1-7", "2-3-1-12"],
+      "suricata_sids": [9100071],
+      "zeek_notice": "ICSDetections::S7_PLC_Stop",
+      "samples": ["07-s7-plc-stop.pcap"]
+    },
+    {
+      "id": "ICSD-008",
+      "title": "Siemens S7 program download to a PLC",
+      "protocol": "S7comm",
+      "why": "A download replaces the logic that runs the plant. OTCC asks sites to detect every program download, planned or not.",
+      "why_ar": "الـ download يغيّر البرنامج اللي يشغّل المصنع، وضوابط OTCC تطلب إنك تكشف أي تحميل برنامج سواء مخطط له أو لا.",
+      "how": "Alerts on S7comm job requests with function 0x1A (Request Download), from any host, including the engineering workstation.",
+      "false_positives": "Planned logic changes by engineers. Keep the alert: it is your record that the change happened.",
+      "attack": [
+        {"id": "T0843", "name": "Program Download"}
+      ],
+      "otcc": ["2-11-1-5"],
+      "suricata_sids": [9100081],
+      "zeek_notice": "ICSDetections::S7_Program_Download",
+      "samples": ["08-s7-program-download.pcap"]
+    },
+    {
+      "id": "ICSD-009",
+      "title": "Siemens S7 program upload from a PLC",
+      "protocol": "S7comm",
+      "why": "Uploading copies the PLC logic out. Attackers do it to study the process before they change it.",
+      "why_ar": "الـ upload ينسخ برنامج الـ PLC لبرّا، والمهاجم يسويه عشان يفهم العملية قبل ما يغيّرها.",
+      "how": "Alerts on S7comm job requests with function 0x1D (Start Upload), from any host.",
+      "false_positives": "Engineers comparing online and offline programs, and some backup tools.",
+      "attack": [
+        {"id": "T0845", "name": "Program Upload"}
+      ],
+      "otcc": ["2-11-1-5"],
+      "suricata_sids": [9100091],
+      "zeek_notice": "ICSDetections::S7_Program_Upload",
+      "samples": ["09-s7-program-upload.pcap"]
+    },
+    {
+      "id": "ICSD-010",
+      "title": "Industrial protocol traffic from outside the control network",
+      "protocol": "Modbus/TCP, DNP3, S7comm",
+      "why": "PLCs should only be reached from the supervisory network. A laptop on the office network talking Modbus or S7 to a PLC means segmentation is broken, even if it only reads.",
+      "why_ar": "الـ PLC المفروض ما يوصله إلا الشبكة الإشرافية، ولو لابتوب من شبكة المكاتب يكلّمه بـ Modbus أو S7 فالفصل بين الشبكات خربان، حتى لو كان يقرأ بس.",
+      "how": "Alerts once per hour per source when a host outside ICS_CLIENTS opens a connection to port 502, 102 or 20000 on an OT device.",
+      "false_positives": "Historians or jump hosts in another network. Add them to ICS_CLIENTS if the connection is approved.",
+      "attack": [
+        {"id": "T0846", "name": "Remote System Discovery"}
+      ],
+      "otcc": ["2-11-1-8", "2-11-1-10"],
+      "suricata_sids": [9100101],
+      "zeek_notice": "ICSDetections::ICS_Unexpected_Client",
+      "samples": ["10-modbus-read-from-office-network.pcap"]
+    }
+  ]
+}

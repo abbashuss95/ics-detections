@@ -1,0 +1,76 @@
+# ics-detections: Suricata rules for Modbus/TCP, DNP3 and Siemens S7comm
+#
+# Every rule has an ICSD id at the start of its message. detections.json explains each one in plain
+# words, lists its MITRE ATT&CK for ICS techniques and its false positives, and names the sample
+# capture that proves it works.
+#
+# Variables used below (address groups). Define them in suricata.yaml under vars: address-groups:
+#   OT_DEVICES      PLCs, RTUs and remote I/O
+#   ICS_CLIENTS     networks that are allowed to talk industrial protocols to OT_DEVICES
+#   MODBUS_WRITERS  hosts allowed to write over Modbus (HMIs, engineering workstation)
+#   DNP3_MASTERS    hosts allowed to send DNP3 control commands (the SCADA master)
+#   ENG_STATIONS    engineering workstations
+# The test runner reads them from config/site.json.
+#
+# The Modbus and DNP3 rules need Suricata's app-layer parsers turned on (they are off by default):
+#   app-layer.protocols.modbus.enabled: yes
+#   app-layer.protocols.dnp3.enabled: yes
+# Suricata has no S7comm parser, so the S7 rules match bytes at fixed positions (see the comments).
+#
+# sid range 9100000-9100999. Tested with Suricata 7.0.
+
+
+# ---------------------------------------------------------------------------------------- Modbus/TCP
+
+# ICSD-001: a write (function 5, 6, 15, 16, 22 or 23) from a host that is not an HMI or engineering station.
+alert modbus !$MODBUS_WRITERS any -> $OT_DEVICES any (msg:"ICSD-001 Modbus write from a host not in MODBUS_WRITERS"; flow:established,to_server; modbus: access write; classtype:attempted-admin; metadata:mitre_technique_id T0836, mitre_technique_id T1692.001, otcc 2-11-1-7; sid:9100011; rev:1;)
+
+# ICSD-002: Diagnostics (function 8), sub-function 4 "Force Listen Only Mode". The device stops answering.
+alert modbus any any -> $OT_DEVICES any (msg:"ICSD-002 Modbus force listen only mode"; flow:established,to_server; modbus: function 8, subfunction 4; classtype:attempted-dos; metadata:mitre_technique_id T0814, otcc 2-11-1-7; sid:9100021; rev:1;)
+
+# ICSD-003: function 43, used to read vendor, product and firmware, from a host that is not an engineering station.
+alert modbus !$ENG_STATIONS any -> $OT_DEVICES any (msg:"ICSD-003 Modbus device identification read from a non-engineering host"; flow:established,to_server; modbus: function 43; classtype:attempted-recon; metadata:mitre_technique_id T0888, otcc 2-11-1-7; sid:9100031; rev:1;)
+
+
+# ---------------------------------------------------------------------------------------- DNP3
+
+# ICSD-004: cold restart (13) or warm restart (14), from any host.
+alert dnp3 any any -> $OT_DEVICES any (msg:"ICSD-004 DNP3 cold restart"; flow:established,to_server; dnp3_func:cold_restart; classtype:attempted-dos; metadata:mitre_technique_id T0816, otcc 2-11-1-7; sid:9100041; rev:1;)
+alert dnp3 any any -> $OT_DEVICES any (msg:"ICSD-004 DNP3 warm restart"; flow:established,to_server; dnp3_func:warm_restart; classtype:attempted-dos; metadata:mitre_technique_id T0816, otcc 2-11-1-7; sid:9100042; rev:1;)
+
+# ICSD-005: control commands (select 3, operate 4, direct operate 5, direct operate no ack 6) from a host that is not a master.
+alert dnp3 !$DNP3_MASTERS any -> $OT_DEVICES any (msg:"ICSD-005 DNP3 select from a host not in DNP3_MASTERS"; flow:established,to_server; dnp3_func:select; classtype:attempted-admin; metadata:mitre_technique_id T1692.001, otcc 2-11-1-7; sid:9100051; rev:1;)
+alert dnp3 !$DNP3_MASTERS any -> $OT_DEVICES any (msg:"ICSD-005 DNP3 operate from a host not in DNP3_MASTERS"; flow:established,to_server; dnp3_func:operate; classtype:attempted-admin; metadata:mitre_technique_id T1692.001, otcc 2-11-1-7; sid:9100052; rev:1;)
+alert dnp3 !$DNP3_MASTERS any -> $OT_DEVICES any (msg:"ICSD-005 DNP3 direct operate from a host not in DNP3_MASTERS"; flow:established,to_server; dnp3_func:direct_operate; classtype:attempted-admin; metadata:mitre_technique_id T1692.001, otcc 2-11-1-7; sid:9100053; rev:1;)
+alert dnp3 !$DNP3_MASTERS any -> $OT_DEVICES any (msg:"ICSD-005 DNP3 direct operate no ack from a host not in DNP3_MASTERS"; flow:established,to_server; dnp3_func:direct_operate_nr; classtype:attempted-admin; metadata:mitre_technique_id T1692.001, otcc 2-11-1-7; sid:9100054; rev:1;)
+
+# ICSD-006: disable unsolicited responses (21) from a host that is not a master. Alarms stop arriving.
+alert dnp3 !$DNP3_MASTERS any -> $OT_DEVICES any (msg:"ICSD-006 DNP3 disable unsolicited responses from a host not in DNP3_MASTERS"; flow:established,to_server; dnp3_func:disable_unsolicited; classtype:attempted-dos; metadata:mitre_technique_id T1691.002, otcc 2-11-1-7; sid:9100061; rev:1;)
+
+
+# ---------------------------------------------------------------------------------------- Siemens S7comm (port 102)
+#
+# An S7comm request inside one TCP segment looks like this (byte positions from 0):
+#   0-3   TPKT        03 00 + length
+#   4-6   COTP data   02 f0 80
+#   7     S7 header   32 (protocol id)
+#   8     ROSCTR      01 = job (a request)
+#   9-16  reserved, PDU reference, parameter length, data length
+#   17    function    29 = PLC stop, 1a = request download, 1d = start upload
+# Limits: one S7 request per TCP segment is assumed, which is what PLCs and TIA Portal normally send.
+# S7comm-plus (S7-1200/1500 with newer firmware, protocol id 72) is not covered.
+
+# ICSD-007: PLC STOP, from any host.
+alert tcp any any -> $OT_DEVICES 102 (msg:"ICSD-007 S7comm PLC stop"; flow:established,to_server; content:"|03 00|"; depth:2; content:"|02 f0 80 32 01|"; offset:4; depth:5; content:"|29|"; offset:17; depth:1; classtype:attempted-dos; metadata:mitre_technique_id T0858, otcc 2-11-1-7; sid:9100071; rev:1;)
+
+# ICSD-008: request download (start of a program download), from any host.
+alert tcp any any -> $OT_DEVICES 102 (msg:"ICSD-008 S7comm program download"; flow:established,to_server; content:"|03 00|"; depth:2; content:"|02 f0 80 32 01|"; offset:4; depth:5; content:"|1a|"; offset:17; depth:1; classtype:attempted-admin; metadata:mitre_technique_id T0843, otcc 2-11-1-5; sid:9100081; rev:1;)
+
+# ICSD-009: start upload (start of a program upload), from any host.
+alert tcp any any -> $OT_DEVICES 102 (msg:"ICSD-009 S7comm program upload"; flow:established,to_server; content:"|03 00|"; depth:2; content:"|02 f0 80 32 01|"; offset:4; depth:5; content:"|1d|"; offset:17; depth:1; classtype:attempted-recon; metadata:mitre_technique_id T0845, otcc 2-11-1-5; sid:9100091; rev:1;)
+
+
+# ---------------------------------------------------------------------------------------- Any of the three
+
+# ICSD-010: a host outside ICS_CLIENTS talks to Modbus, S7 or DNP3 on an OT device. One alert per source per hour.
+alert tcp !$ICS_CLIENTS any -> $OT_DEVICES [102,502,20000] (msg:"ICSD-010 Industrial protocol traffic from outside ICS_CLIENTS"; flow:established,to_server; dsize:>0; threshold:type limit, track by_src, count 1, seconds 3600; classtype:policy-violation; metadata:mitre_technique_id T0846, otcc 2-11-1-8, otcc 2-11-1-10; sid:9100101; rev:1;)
