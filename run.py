@@ -67,10 +67,14 @@ class Engine:
     def __init__(self, use_docker: bool):
         self.docker = use_docker
 
+    # The Suricata image keeps its config readable only by root, so it runs as root inside the
+    # container; the output folder is made world-writable for that. Zeek runs as the current user.
+    run_as_user = True
+
     def cmd(self, args: list[str], mounts: dict[Path, str], image: str, workdir: str | None = None):
         if not self.docker:
             return args
-        out = ["docker", "run", "--rm", *user_flag()]
+        out = ["docker", "run", "--rm", *(user_flag() if self.run_as_user else [])]
         for host, inside in mounts.items():
             out += ["-v", f"{host}:{inside}"]
         if workdir:
@@ -80,6 +84,7 @@ class Engine:
 
 class Suricata(Engine):
     name = "Suricata"
+    run_as_user = False
 
     @staticmethod
     def available_locally() -> bool:
