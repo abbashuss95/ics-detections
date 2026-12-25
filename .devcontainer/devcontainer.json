@@ -1,0 +1,13 @@
+{
+  "name": "ics-detections",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postAttachCommand": "echo 'Run the tests with: python3 run.py   (Suricata and Zeek run from Docker)'",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["docs/getting-started.md"]
+    }
+  }
+}

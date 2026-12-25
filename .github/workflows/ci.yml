@@ -22,10 +22,12 @@ jobs:
         run: |
           python3 scripts/make_samples.py
           git diff --exit-code -- samples
-      - name: Coverage page is up to date
+      - name: Coverage page and ATT&CK Navigator layer are up to date
         run: |
           python3 scripts/build_coverage.py
-          git diff --exit-code -- docs/coverage.md
+          git diff --exit-code -- docs/coverage.md docs/attack-navigator-layer.json
+      - name: Navigator layer is valid JSON
+        run: python3 -m json.tool docs/attack-navigator-layer.json > /dev/null
 
   engines:
     name: Rules on the samples (installed Suricata, Zeek in Docker)
@@ -60,6 +62,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Every sample triggers exactly what it should
         run: python3 run.py --docker --strict
+      - name: Checking your own capture works
+        run: |
+          python3 run.py --docker --strict --pcap samples/07-s7-plc-stop.pcap --out own-capture | tee own.txt
+          grep -q "Suricata ICSD-007" own.txt
+          grep -q "Zeek     ICSD-007" own.txt
+          test -s own-capture/report.html
       - uses: actions/upload-artifact@v4
         with:
           name: report-docker

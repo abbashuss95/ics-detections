@@ -34,6 +34,8 @@ Technique IDs follow ATT&CK for ICS v20 (checked December 2026).
 | T1691.002 Block Operational Technology Message: Reporting Message | ICSD-006 |
 | T1692.001 Unauthorized Message: Command Message | ICSD-001, ICSD-005 |
 
+To see these on the ATT&CK for ICS matrix, open the [MITRE ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/), choose **Open Existing Layer**, then **Upload from local** and pick [`attack-navigator-layer.json`](attack-navigator-layer.json).
+
 ## By OTCC subcontrol
 
 These links are this project's own suggestion of which OTCC-1:2022 monitoring requirements each detection helps with. They are not an official NCA mapping, and the titles are short paraphrases, not the control text. One detection does not make a site compliant: OTCC also expects the process, the people and the evidence around it.
@@ -52,3 +54,5 @@ These links are this project's own suggestion of which OTCC-1:2022 monitoring re
 - EtherNet/IP and CIP, IEC 60870-5-104, IEC 61850, OPC UA, BACnet and PROFINET.
 - Serial protocols (Modbus RTU, DNP3 serial), which a network sensor cannot see.
 - Encrypted traffic (Modbus/TCP Security, DNP3 over TLS): only the connection itself is visible.
+
+MITRE ATT&CK® is a registered trademark of The MITRE Corporation. Technique IDs and names: © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. License: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/

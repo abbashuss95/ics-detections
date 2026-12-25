@@ -15,14 +15,33 @@
 
 ---
 
+<p align="center"><img src="docs/images/report-overview.png" alt="The test report: every sample capture, what it should trigger, and what Suricata and Zeek fired" width="860"></p>
+
+## Contents
+
+- [Try it in 2 minutes](#try-it-in-2-minutes)
+- [What is this, in plain words?](#what-is-this-in-plain-words)
+- [How it works](#how-it-works)
+- [The demo plant and its attacks](#the-demo-plant-and-its-attacks)
+- [The detections](#the-detections)
+- [See the results without running anything](#see-the-results-without-running-anything)
+- [How to read a rule](#how-to-read-a-rule)
+- [Check your own capture](#check-your-own-capture)
+- [Tell it about your site](#tell-it-about-your-site)
+- [Use it on your sensor](#use-it-on-your-sensor)
+- [For GRC and audit teams](#for-grc-and-audit-teams)
+- [What is in the repository](#what-is-in-the-repository)
+- [Limits](#limits)
+- [بالعربي](#بالعربي)
+
 ## Try it in 2 minutes
 
-**1. Just look (nothing to install).** Open [`docs/results.md`](docs/results.md) here on GitHub. It shows every sample
-capture, which detection it should trigger, and what Suricata and Zeek actually fired. For the same thing as a page
-with a plain explanation of each detection, download [`docs/report.html`](docs/report.html) and open it in a browser.
+**1. Just look (nothing to install).** Open [`docs/results.md`](docs/results.md) here on GitHub: every sample
+capture, which detection it should trigger, and what Suricata and Zeek actually fired. For the same results as a
+page with a plain explanation of each detection, download [`docs/report.html`](docs/report.html) and open it.
 
-**2. Run the tests yourself (one command).** You need Python 3.9 or newer and either
-[Docker](https://docs.docker.com/get-docker/) or Suricata and Zeek installed:
+**2. Run the tests yourself (one command).** You need Python 3.9+ and [Docker](https://docs.docker.com/get-docker/)
+(or Suricata and Zeek installed):
 
 ```bash
 git clone https://github.com/abbashuss95/ics-detections.git
@@ -30,22 +49,16 @@ cd ics-detections
 python3 run.py --open
 ```
 
-If Suricata or Zeek is not installed, `run.py` uses their official Docker images. You get a table like this, and
-`output/report.html` opens in your browser:
+![The terminal after python3 run.py](docs/images/terminal.png)
 
-```text
-Sample                                   Expected    Suricata              Zeek                  Result
--------------------------------------------------------------------------------------------------------
-00-normal-operations.pcap                -           -                     -                     PASS
-01-modbus-write-from-unknown-host.pcap   ICSD-001    ICSD-001              ICSD-001              PASS
-02-modbus-force-listen-only.pcap         ICSD-002    ICSD-002              ICSD-002              PASS
-...
-10-modbus-read-from-office-network.pcap  ICSD-010    ICSD-010              ICSD-010              PASS
+If Suricata or Zeek is not installed, `run.py` downloads and uses their official Docker images (about 300 MB, first
+run only). The report opens in your browser.
 
-11 of 11 samples passed.
-```
+**3. Or open it in GitHub Codespaces** (nothing on your computer): **Code** → **Codespaces** → **Create codespace
+on main**, then type `python3 run.py` in the terminal.
 
-**3. Try your own capture.** See [Use it on your own traffic](#use-it-on-your-own-traffic).
+New to all this? Follow the step-by-step guide: [English](docs/getting-started.md) ·
+[العربية](docs/getting-started-ar.md).
 
 ## What is this, in plain words?
 
@@ -61,6 +74,64 @@ detections for both, and for each one:
 - **the MITRE ATT&CK for ICS technique** and **the NCA OTCC requirement** it helps with,
 - **its usual false positives**, so you know what to tune,
 - **a sample capture** that proves it fires, plus a capture of a normal day that proves it stays quiet.
+
+## How it works
+
+```mermaid
+flowchart LR
+    P["Capture file<br/>samples/*.pcap or your own"] --> S["Suricata 7<br/>rules/suricata"]
+    P --> Z["Zeek 7<br/>zeek/ics-detections"]
+    C["config/site.json<br/>who may do what"] --> S
+    C --> Z
+    S --> E["eve.json<br/>alerts"]
+    Z --> N["notice.log<br/>notices"]
+    E --> R["run.py<br/>checks against detections.json"]
+    N --> R
+    R --> T["PASS / FAIL table"]
+    R --> H["report.html and results.md"]
+```
+
+1. A **capture file** (`.pcap`) is a recording of network traffic, like the ones you take from a switch mirror port.
+2. **Suricata** reads it with [the rules](rules/suricata/ics-detections.rules) and writes alerts to `eve.json`.
+   **Zeek** reads it with [the Zeek package](zeek/ics-detections/main.zeek) and writes notices to `notice.log`.
+   Both use [`config/site.json`](config/site.json) to know which hosts are allowed to do what.
+3. **`run.py`** collects the alerts and compares them with [`detections.json`](detections.json), which lists, for
+   every detection, the sample that must trigger it. The normal-day sample must trigger nothing.
+
+## The demo plant and its attacks
+
+The eleven [sample captures](samples) record a small, fictional plant. Green hosts are allowed; red ones are not.
+Each arrow is a sample capture and the detection it should trigger.
+
+```mermaid
+flowchart TB
+    subgraph office["Office network 10.0.50.0/24"]
+        L2["Office laptop<br/>10.0.50.23"]
+    end
+    subgraph sup["Supervisory network 192.168.20.0/24 = ICS_CLIENTS"]
+        H1["HMI-01 and SCADA master<br/>.11"]
+        H2["HMI-02<br/>.12"]
+        EWS["Engineering workstation<br/>.50"]
+        U["Unregistered laptop<br/>.99"]
+    end
+    subgraph ctl["Control network 192.168.10.0/24 = OT_DEVICES"]
+        S7["Siemens S7 PLC<br/>.10"]
+        MB["Modbus PLC<br/>.11"]
+        RTU["DNP3 RTU<br/>.30"]
+    end
+    H1 -. "polling: no alert" .-> MB
+    H2 -. "setpoint write: no alert" .-> MB
+    H1 -- "ICSD-004 restart" --> RTU
+    U -- "ICSD-001 write<br/>ICSD-002 listen only<br/>ICSD-003 device ID" --> MB
+    U -- "ICSD-005 operate<br/>ICSD-006 unsolicited off" --> RTU
+    U -- "ICSD-007 STOP<br/>ICSD-009 upload" --> S7
+    EWS -- "ICSD-008 download" --> S7
+    L2 -- "ICSD-010 read from office" --> MB
+    classDef bad fill:#fde7e4,stroke:#b3261e,color:#1d2330
+    classDef ok fill:#e6f4ea,stroke:#137333,color:#1d2330
+    class U,L2 bad
+    class H1,H2,EWS ok
+```
 
 ## The detections
 
@@ -80,6 +151,20 @@ detections for both, and for each one:
 Every detection exists in both engines and they give the same results on the samples. The full explanations live
 in [`detections.json`](detections.json). The coverage tables for ATT&CK for ICS and OTCC are in
 [`docs/coverage.md`](docs/coverage.md), which is the page to hand to a GRC or audit team.
+
+## See the results without running anything
+
+| File | What it shows |
+|---|---|
+| [`docs/results.md`](docs/results.md) | the pass/fail table and every alert, readable on GitHub |
+| [`docs/report.html`](docs/report.html) | the same as a page, with explanations (download and open) |
+| [`docs/example-alerts.md`](docs/example-alerts.md) | one real alert per detection, as Suricata (`eve.json`) and Zeek (`notice.log`) wrote it |
+| [`docs/examples/your-capture/`](docs/examples/your-capture) | what `run.py --pcap` gives for a capture with two attacks in a normal day |
+| [`samples/README.md`](samples/README.md) | what happens in each sample capture |
+
+Each card in the report explains the detection that fired:
+
+![One card of the report: the S7 PLC STOP sample](docs/images/report-detail.png)
 
 ## How to read a rule
 
@@ -106,6 +191,25 @@ when Zeek sees a Modbus request, it checks the function code and the sender and 
 Most of the detections are **allow lists**: they know who is supposed to send a command and alert on anyone else.
 That is why they are quiet on a normal day, and why you need to tell them about your site.
 
+The S7 rules work at the byte level, because neither engine parses S7comm out of the box. This picture shows the
+bytes ICSD-007 checks in a real PLC STOP request from the samples:
+
+![The bytes of an S7 PLC STOP request and the rule that matches them](docs/images/s7-plc-stop-bytes.png)
+
+## Check your own capture
+
+```bash
+python3 run.py --pcap path/to/your-capture.pcap --open
+```
+
+You get the alerts in the terminal and a report in the browser, with the same explanations. Here a normal day
+has two attacks mixed in:
+
+![Alerts found in your own capture](docs/images/terminal-your-capture.png)
+
+[Full example report](docs/examples/your-capture/results.md). Alerts depend on `config/site.json`, so describe your
+site first (next section).
+
 ## Tell it about your site
 
 All addresses are in one file, [`config/site.json`](config/site.json):
@@ -121,7 +225,7 @@ All addresses are in one file, [`config/site.json`](config/site.json):
 `run.py` passes these to both engines. Change them, run `python3 run.py` again, and watch which samples start to
 fail: that is a quick way to see how each rule depends on them.
 
-## Use it on your own traffic
+## Use it on your sensor
 
 **Suricata 7.** Turn on the Modbus and DNP3 parsers and define the five address groups in `suricata.yaml`:
 
@@ -165,6 +269,17 @@ Alerts go to `notice.log`. To try it on a capture: `zeek -C -r my-capture.pcap z
 from planned work (program downloads, restarts during maintenance). That is the point of ICSD-007 and ICSD-008:
 every one of them should match a change ticket.
 
+## For GRC and audit teams
+
+- [`docs/coverage.md`](docs/coverage.md): which ATT&CK for ICS techniques and which NCA OTCC monitoring
+  requirements each detection helps with, plus what is not covered yet.
+- [`docs/attack-navigator-layer.json`](docs/attack-navigator-layer.json): load it in the
+  [MITRE ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) (**Open Existing Layer** → **Upload
+  from local**) to see the coverage on the ATT&CK for ICS matrix.
+- [`docs/results.md`](docs/results.md): evidence that every detection was tested, regenerated on every change.
+
+The OTCC references are this project's suggestion, not an official NCA mapping.
+
 ## What is in the repository
 
 | Path | What it is |
@@ -175,11 +290,13 @@ every one of them should match a change ticket.
 | [`samples/`](samples) | eleven synthetic captures of a fictional plant, and what is in each |
 | [`config/site.json`](config/site.json) | the addresses the rules use |
 | [`run.py`](run.py) | runs everything and writes the report |
-| [`docs/`](docs) | the latest results, the HTML report and the coverage tables |
-| [`scripts/`](scripts) | how the samples and the coverage page are made |
+| [`docs/`](docs) | step-by-step guides, the latest results, the HTML report, example alerts, coverage tables, pictures |
+| [`scripts/`](scripts) | how the samples, the coverage page and the pictures are made |
+| [`tests/`](tests) | checks that the catalog, rules, Zeek script and samples agree |
+| [`.devcontainer/`](.devcontainer) | the GitHub Codespaces setup |
 
 Every push runs the same tests on GitHub Actions with Suricata and Zeek, so a rule that stops working fails the
-build.
+build. To add a detection, follow [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Limits
 
@@ -211,6 +328,9 @@ captures describe a plant that does not exist. Everything in it is safe to run o
   والإنذارات الكاذبة المتوقعة، وملف pcap يثبت إنها تشتغل.
 - **تجربها بأمر واحد:** `python3 run.py --open` يشغّل كل القواعد على كل الملفات ويطلع لك جدول نجح أو فشل وتقرير
   تفتحه في المتصفح. ولو ما عندك شي منصّب، افتح [`docs/results.md`](docs/results.md) هنا في GitHub.
+- **تفحص ملفك:** `python3 run.py --pcap ملفك.pcap --open` يطلع لك الإنذارات اللي في ملف pcap حقك مع شرحها.
+- **دليل خطوة بخطوة بالعربي:** [`docs/getting-started-ar.md`](docs/getting-started-ar.md)، من التنصيب لين تفهم النتيجة،
+  ومعه تجارب صغيرة تتعلم منها كيف تفكر القواعد.
 - **لفريق GRC:** جدول التغطية في [`docs/coverage.md`](docs/coverage.md) يوضح وش تغطي القواعد من ATT&CK for ICS
   وضوابط OTCC. الربط بـ OTCC اقتراح من المشروع، مو ربط رسمي من الهيئة.
 
@@ -219,3 +339,7 @@ captures describe a plant that does not exist. Everything in it is safe to run o
 ## License
 
 Code and rules: [MIT](LICENSE). Sample captures: CC0 1.0 (see [`samples/README.md`](samples/README.md)).
+
+MITRE ATT&CK® is a registered trademark of The MITRE Corporation. Technique IDs and names are used under the
+[ATT&CK Terms of Use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/): © 2026 The MITRE Corporation.
+This work is reproduced and distributed with the permission of The MITRE Corporation.
