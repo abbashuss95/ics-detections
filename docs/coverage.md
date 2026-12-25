@@ -6,18 +6,35 @@ Technique IDs follow ATT&CK for ICS v20 (checked December 2026).
 
 ## Detections
 
-| ID | Detection | Protocol | ATT&CK for ICS | OTCC | Sample |
-|---|---|---|---|---|---|
-| ICSD-001 | Modbus write from a host that is not allowed to write | Modbus/TCP | T0836 Modify Parameter<br>T1692.001 Unauthorized Message: Command Message | 2-11-1-7, 2-3-1-12 | [`01-modbus-write-from-unknown-host.pcap`](../samples/01-modbus-write-from-unknown-host.pcap) |
-| ICSD-002 | Modbus 'force listen only mode' (device stops answering) | Modbus/TCP | T0814 Denial of Service | 2-11-1-7 | [`02-modbus-force-listen-only.pcap`](../samples/02-modbus-force-listen-only.pcap) |
-| ICSD-003 | Modbus device identification read from a non-engineering host | Modbus/TCP | T0888 Remote System Information Discovery | 2-11-1-7 | [`03-modbus-device-id-scan.pcap`](../samples/03-modbus-device-id-scan.pcap) |
-| ICSD-004 | DNP3 restart command (cold or warm restart) | DNP3 | T0816 Device Restart/Shutdown | 2-11-1-7 | [`04-dnp3-cold-restart.pcap`](../samples/04-dnp3-cold-restart.pcap) |
-| ICSD-005 | DNP3 control command from a host that is not a DNP3 master | DNP3 | T1692.001 Unauthorized Message: Command Message | 2-11-1-7, 2-3-1-12 | [`05-dnp3-operate-from-unknown-host.pcap`](../samples/05-dnp3-operate-from-unknown-host.pcap) |
-| ICSD-006 | DNP3 'disable unsolicited responses' | DNP3 | T1691.002 Block Operational Technology Message: Reporting Message | 2-11-1-7 | [`06-dnp3-disable-unsolicited.pcap`](../samples/06-dnp3-disable-unsolicited.pcap) |
-| ICSD-007 | Siemens S7 PLC STOP command | S7comm | T0858 Change Operating Mode | 2-11-1-7, 2-3-1-12 | [`07-s7-plc-stop.pcap`](../samples/07-s7-plc-stop.pcap) |
-| ICSD-008 | Siemens S7 program download to a PLC | S7comm | T0843 Program Download | 2-11-1-5 | [`08-s7-program-download.pcap`](../samples/08-s7-program-download.pcap) |
-| ICSD-009 | Siemens S7 program upload from a PLC | S7comm | T0845 Program Upload | 2-11-1-5 | [`09-s7-program-upload.pcap`](../samples/09-s7-program-upload.pcap) |
-| ICSD-010 | Industrial protocol traffic from outside the control network | Modbus/TCP, DNP3, S7comm | T0846 Remote System Discovery | 2-11-1-8, 2-11-1-10 | [`10-modbus-read-from-office-network.pcap`](../samples/10-modbus-read-from-office-network.pcap) |
+| ID | Detection | ATT&CK for ICS | OTCC |
+|---|---|---|---|
+| ICSD-001 | Modbus write from a host that is not allowed to write | T0836 Modify Parameter<br>T1692.001 Unauthorized Message: Command Message | 2-11-1-7, 2-3-1-12 |
+| ICSD-002 | Modbus 'force listen only mode' (device stops answering) | T0814 Denial of Service | 2-11-1-7 |
+| ICSD-003 | Modbus device identification read from a non-engineering host | T0888 Remote System Information Discovery | 2-11-1-7 |
+| ICSD-004 | DNP3 restart command (cold or warm restart) | T0816 Device Restart/Shutdown | 2-11-1-7 |
+| ICSD-005 | DNP3 control command from a host that is not a DNP3 master | T1692.001 Unauthorized Message: Command Message | 2-11-1-7, 2-3-1-12 |
+| ICSD-006 | DNP3 'disable unsolicited responses' | T1691.002 Block Operational Technology Message: Reporting Message | 2-11-1-7 |
+| ICSD-007 | Siemens S7 PLC STOP command | T0858 Change Operating Mode | 2-11-1-7, 2-3-1-12 |
+| ICSD-008 | Siemens S7 program download to a PLC | T0843 Program Download | 2-11-1-5 |
+| ICSD-009 | Siemens S7 program upload from a PLC | T0845 Program Upload | 2-11-1-5 |
+| ICSD-010 | Industrial protocol traffic from outside the control network | T0846 Remote System Discovery | 2-11-1-8, 2-11-1-10 |
+
+## Evidence
+
+Each detection is proven by a sample capture: running `python3 run.py` shows it fires there and stays quiet on the normal-day capture. Latest run: [results.md](results.md).
+
+| ID | Protocol | Sample capture |
+|---|---|---|
+| ICSD-001 | Modbus/TCP | [`01-modbus-write-from-unknown-host.pcap`](../samples/01-modbus-write-from-unknown-host.pcap) |
+| ICSD-002 | Modbus/TCP | [`02-modbus-force-listen-only.pcap`](../samples/02-modbus-force-listen-only.pcap) |
+| ICSD-003 | Modbus/TCP | [`03-modbus-device-id-scan.pcap`](../samples/03-modbus-device-id-scan.pcap) |
+| ICSD-004 | DNP3 | [`04-dnp3-cold-restart.pcap`](../samples/04-dnp3-cold-restart.pcap) |
+| ICSD-005 | DNP3 | [`05-dnp3-operate-from-unknown-host.pcap`](../samples/05-dnp3-operate-from-unknown-host.pcap) |
+| ICSD-006 | DNP3 | [`06-dnp3-disable-unsolicited.pcap`](../samples/06-dnp3-disable-unsolicited.pcap) |
+| ICSD-007 | S7comm | [`07-s7-plc-stop.pcap`](../samples/07-s7-plc-stop.pcap) |
+| ICSD-008 | S7comm | [`08-s7-program-download.pcap`](../samples/08-s7-program-download.pcap) |
+| ICSD-009 | S7comm | [`09-s7-program-upload.pcap`](../samples/09-s7-program-upload.pcap) |
+| ICSD-010 | Modbus/TCP, DNP3, S7comm | [`10-modbus-read-from-office-network.pcap`](../samples/10-modbus-read-from-office-network.pcap) |
 
 ## By ATT&CK for ICS technique
 

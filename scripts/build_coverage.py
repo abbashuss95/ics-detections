@@ -33,13 +33,20 @@ def main():
         "",
         "## Detections",
         "",
-        "| ID | Detection | Protocol | ATT&CK for ICS | OTCC | Sample |",
-        "|---|---|---|---|---|---|",
+        "| ID | Detection | ATT&CK for ICS | OTCC |",
+        "|---|---|---|---|",
     ]
     for d in dets:
         attack = "<br>".join(f"{a['id']} {a['name']}" for a in d["attack"])
+        out.append(f"| {d['id']} | {d['title']} | {attack} | {', '.join(d['otcc'])} |")
+
+    out += ["", "## Evidence", "",
+            "Each detection is proven by a sample capture: running `python3 run.py` shows it fires there and stays "
+            "quiet on the normal-day capture. Latest run: [results.md](results.md).", "",
+            "| ID | Protocol | Sample capture |", "|---|---|---|"]
+    for d in dets:
         sample = "<br>".join(f"[`{s}`](../samples/{s})" for s in d["samples"])
-        out.append(f"| {d['id']} | {d['title']} | {d['protocol']} | {attack} | {', '.join(d['otcc'])} | {sample} |")
+        out.append(f"| {d['id']} | {d['protocol']} | {sample} |")
 
     out += ["", "## By ATT&CK for ICS technique", "", "| Technique | Detections |", "|---|---|"]
     techs: dict[tuple[str, str], list[str]] = {}
