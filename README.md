@@ -323,7 +323,7 @@ captures describe a plant that does not exist. Everything in it is safe to run o
 
 ## بالعربي
 
-**ics-detections** مجموعة صغيرة من قواعد Suricata وسكربتات Zeek تكشف أخطر الأوامر في بروتوكولات Modbus وDNP3
+مشروع **ics-detections** مجموعة صغيرة من قواعد Suricata وسكربتات Zeek تكشف أخطر الأوامر في بروتوكولات Modbus وDNP3
 وSiemens S7، مثل الكتابة من جهاز غير مصرّح له، وإيقاف الـ PLC، وتحميل برنامج جديد عليه.
 
 - **لكل قاعدة:** شرح بسيط بالعربي والإنجليزي، ورقم تقنية MITRE ATT&CK for ICS، وضابط OTCC اللي تساعد فيه،

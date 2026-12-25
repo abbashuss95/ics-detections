@@ -7,10 +7,10 @@
 
 ## الخطوة 0: شوف النتائج بدون ما تنصّب شي
 
-- [`results.md`](results.md): جدول نجح أو فشل وكل الإنذارات، تقراه هنا في GitHub.
-- [`example-alerts.md`](example-alerts.md): شكل كل إنذار في سجل Suricata (`eve.json`) وسجل Zeek (`notice.log`).
-- [`report.html`](report.html): نفس النتائج كصفحة. افتحه واضغط **Download raw file**، وبعدين افتح الملف في المتصفح.
-- [`../samples/README.md`](../samples/README.md): وش يصير في كل ملف pcap.
+- **جدول النتائج** في [`results.md`](results.md): نجح أو فشل لكل ملف وكل الإنذارات، تقراه هنا في GitHub.
+- **شكل الإنذارات** في [`example-alerts.md`](example-alerts.md): كل إنذار في سجل Suricata (`eve.json`) وسجل Zeek (`notice.log`).
+- **التقرير كصفحة** في [`report.html`](report.html): نفس النتائج. افتحه واضغط **Download raw file**، وبعدين افتح الملف في المتصفح.
+- **شرح ملفات pcap** في [`../samples/README.md`](../samples/README.md): وش يصير في كل ملف.
 
 ## الخطوة 1: نصّب ثلاث أدوات
 
@@ -63,9 +63,9 @@ python3 run.py --open
 
 كل سطر يمثل ملف pcap واحد:
 
-- **Expected**: الكشف اللي المفروض يطلع لهالملف (من [`detections.json`](../detections.json)).
-- **Suricata** و**Zeek**: اللي طلع فعلاً من كل أداة.
-- **PASS**: يعني متطابقين. أول ملف يوم عادي، فالجواب الصح فيه إنه ما يطلع شي.
+- عمود **Expected**: الكشف اللي المفروض يطلع لهالملف (من [`detections.json`](../detections.json)).
+- عمودين **Suricata** و**Zeek**: اللي طلع فعلاً من كل أداة.
+- كلمة **PASS** يعني متطابقين. أول ملف يوم عادي، فالجواب الصح فيه إنه ما يطلع شي.
 
 التقرير اللي يفتح في المتصفح فيه نفس الجدول، وبعده بطاقة لكل ملف فيها الإنذارات (مين كلّم مين)، وشرح بسيط لكل
 كشف بالعربي والإنجليزي، ورقم ATT&CK، وضابط OTCC، والإنذارات الكاذبة المتوقعة:
