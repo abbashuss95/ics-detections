@@ -50,7 +50,8 @@ def main():
         out.append(f"| {tid} {name} | {', '.join(ids)} |")
     out += ["", "To see these on the ATT&CK for ICS matrix, open the [MITRE ATT&CK Navigator]"
             "(https://mitre-attack.github.io/attack-navigator/), choose **Open Existing Layer**, then "
-            "**Upload from local** and pick [`attack-navigator-layer.json`](attack-navigator-layer.json)."]
+            "**Upload from local** and pick [`attack-navigator-layer.json`](attack-navigator-layer.json).",
+            "", "![The coverage layer in the ATT&CK Navigator](images/attack-navigator.png)"]
 
     out += ["", "## By OTCC subcontrol", "",
             "These links are this project's own suggestion of which OTCC-1:2022 monitoring requirements each "

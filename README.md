@@ -101,32 +101,32 @@ flowchart LR
 ## The demo plant and its attacks
 
 The eleven [sample captures](samples) record a small, fictional plant. Green hosts are allowed; red ones are not.
-Each arrow is a sample capture and the detection it should trigger.
+Each arrow is a sample capture, and the numbers are the detections it should trigger (010 = ICSD-010).
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph office["Office network 10.0.50.0/24"]
         L2["Office laptop<br/>10.0.50.23"]
     end
-    subgraph sup["Supervisory network 192.168.20.0/24 = ICS_CLIENTS"]
+    subgraph sup["Supervisory network 192.168.20.0/24<br/>ICS_CLIENTS"]
         H1["HMI-01 and SCADA master<br/>.11"]
         H2["HMI-02<br/>.12"]
         EWS["Engineering workstation<br/>.50"]
         U["Unregistered laptop<br/>.99"]
     end
-    subgraph ctl["Control network 192.168.10.0/24 = OT_DEVICES"]
-        S7["Siemens S7 PLC<br/>.10"]
+    subgraph ctl["Control network 192.168.10.0/24<br/>OT_DEVICES"]
         MB["Modbus PLC<br/>.11"]
         RTU["DNP3 RTU<br/>.30"]
+        S7["Siemens S7 PLC<br/>.10"]
     end
+    L2 -- "010 read from office" --> MB
     H1 -. "polling: no alert" .-> MB
     H2 -. "setpoint write: no alert" .-> MB
-    H1 -- "ICSD-004 restart" --> RTU
-    U -- "ICSD-001 write<br/>ICSD-002 listen only<br/>ICSD-003 device ID" --> MB
-    U -- "ICSD-005 operate<br/>ICSD-006 unsolicited off" --> RTU
-    U -- "ICSD-007 STOP<br/>ICSD-009 upload" --> S7
-    EWS -- "ICSD-008 download" --> S7
-    L2 -- "ICSD-010 read from office" --> MB
+    U -- "001 write · 002 listen only · 003 device ID" --> MB
+    H1 -- "004 restart" --> RTU
+    U -- "005 operate · 006 unsolicited off" --> RTU
+    U -- "007 STOP · 009 upload" --> S7
+    EWS -- "008 download" --> S7
     classDef bad fill:#fde7e4,stroke:#b3261e,color:#1d2330
     classDef ok fill:#e6f4ea,stroke:#137333,color:#1d2330
     class U,L2 bad
@@ -275,7 +275,9 @@ every one of them should match a change ticket.
   requirements each detection helps with, plus what is not covered yet.
 - [`docs/attack-navigator-layer.json`](docs/attack-navigator-layer.json): load it in the
   [MITRE ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) (**Open Existing Layer** → **Upload
-  from local**) to see the coverage on the ATT&CK for ICS matrix.
+  from local**) to see the coverage on the ATT&CK for ICS matrix:
+
+  ![The coverage layer loaded in the MITRE ATT&CK Navigator](docs/images/attack-navigator.png)
 - [`docs/results.md`](docs/results.md): evidence that every detection was tested, regenerated on every change.
 
 The OTCC references are this project's suggestion, not an official NCA mapping.
